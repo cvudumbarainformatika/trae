@@ -18,11 +18,16 @@
         </template>
       </SearchDropdown>
 
-      <div v-else ref="divRef" tabindex="0" @focus="handleDivFocus"
+      <div v-else
         class="flex items-center gap-2 py-2 px-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg">
         <div class="font-medium text-secondary-900 dark:text-white flex flex-1">{{ productSelected?.name }}</div>
         <div class="font-medium text-secondary-900 dark:text-white justify-end">{{ getHargaJual(productSelected) }}
         </div>
+        <IconButton variant="danger" size="sm" tooltip="Batal (Esc)" @click="cancelSelectedProduct">
+          <template #icon>
+            <Icon name="X" class="w-4 h-4" />
+          </template>
+        </IconButton>
       </div>
     </div>
 
@@ -100,18 +105,21 @@ const onQtyKeydown = (e) => {
     e.preventDefault();
     e.stopPropagation();
 
-
-    emit('add-product', productSelected.value, qty.value)
-    handleDivFocus()
+    if (productSelected.value) {
+      const validQty = Math.max(1, Number(qty.value) || 1)
+      emit('add-product', productSelected.value, validQty)
+    }
+    cancelSelectedProduct()
   }
 
-  if (e.key === 'ArrowDown') {
+  if (e.key === 'Escape') {
     e.preventDefault()
-    handleDivFocus()
+    e.stopPropagation()
+    cancelSelectedProduct()
   }
 }
 
-function handleDivFocus() {
+function cancelSelectedProduct() {
   productSelected.value = null
   qty.value = 1
   nextTick(() => {
@@ -152,13 +160,16 @@ const formatCurrency = (value) => {
 //   })
 // }
 
-const handleProductSelect = (product) => {
-  // Emit event untuk menambahkan produk
-  // emit('add-product', product)
+const handleProductSelect = async (product) => {
+  if (!product) return
   productSelected.value = product
+  searchQuery.value = ''
+  if (!qty.value || qty.value < 1) {
+    qty.value = 1
+  }
+  await nextTick()
   qtyRef.value?.inputRef?.focus()
   qtyRef.value?.inputRef?.select()
-  searchQuery.value = ''
 }
 
 // Handler untuk event items-loaded
